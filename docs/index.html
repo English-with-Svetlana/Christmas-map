@@ -1,4 +1,58 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas Map · Mrs Claus’s directions</title><link rel="stylesheet" href="style.8433560491d4.css"><link rel="preload" as="image" href="assets/room.aea067ef6685.webp"></head><body><main id="stage" aria-label="Christmas directions quest">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas Map · Mrs Claus’s directions</title><link rel="stylesheet" href="style.8433560491d4.css"><link rel="preload" as="image" href="assets/room.aea067ef6685.webp"><script>
+(() => {
+  const release = '1789b07acee67d6a4904cfd9';
+  const updateParam = '_christmas_update';
+  let interacted = false;
+  let checking = false;
+  let navigating = false;
+
+  function protectGame() {
+    interacted = true;
+    if (navigating) {
+      navigating = false;
+      window.stop();
+    }
+  }
+
+  // Capture input before the game's handlers, including keyboard and assistive clicks.
+  for (const type of ['pointerdown', 'keydown', 'click']) {
+    document.addEventListener(type, protectGame, { capture: true, once: true });
+  }
+
+  async function checkRelease() {
+    if (interacted || checking || navigating) return;
+    checking = true;
+    try {
+      const manifest = new URL('release.txt', location.href);
+      const nonce = Date.now() + '-' + Math.random().toString(36).slice(2);
+      manifest.searchParams.set('check', nonce);
+      const response = await fetch(manifest, { cache: 'no-store' });
+      if (!response.ok) return;
+      const latest = (await response.text()).trim();
+      if (interacted || latest === release || !/^[a-f0-9]{24}$/.test(latest)) return;
+
+      const destination = new URL(location.href);
+      // An edge can publish the manifest and HTML at different times.
+      if (destination.searchParams.get(updateParam)?.startsWith(latest + '.')) return;
+      destination.searchParams.set(updateParam, latest + '.' + nonce);
+      navigating = true;
+      location.replace(destination);
+    } catch {
+      // Play continues if the release endpoint is unavailable.
+    } finally {
+      checking = false;
+    }
+  }
+
+  checkRelease();
+  addEventListener('pageshow', event => {
+    if (event.persisted) {
+      navigating = false;
+      checkRelease();
+    }
+  });
+})();
+</script></head><body><main id="stage" aria-label="Christmas directions quest">
 <div id="scroll"><p id="instruction" aria-live="polite"></p></div><header><span>THE CHRISTMAS POST</span><h1>A special delivery</h1><p id="progress"></p></header>
 <svg id="board" viewBox="0 0 1920 1080" aria-label="Route drawing grid"><rect x="688" y="138" width="674" height="739" rx="16" fill="#fff3d9" fill-opacity=".94" stroke="#b68a45" stroke-width="4"/><g id="gridlines" stroke="#bca680" stroke-width="1.4"/><polyline id="route" fill="none" stroke="#176b66" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="765" cy="735" r="10" fill="#b42436"/><text x="717" y="776" fill="#a01d2d" font-size="22" font-weight="bold">START</text><g id="cursor"><circle r="14" fill="#fff9e9" stroke="#176b66" stroke-width="4"/><path d="M0 -24 L-10 -8 L10 -8Z" fill="#176b66"/></g></svg>
 <p id="park-label">YOUR MAP · SAVE FOR LATER</p><img id="map" src="assets/map.f61a532f045f.png" alt="UK reference map with fourteen labelled city dots" draggable="false"><button id="snap" hidden>Place map on grid ↙</button>

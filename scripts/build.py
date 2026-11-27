@@ -18,6 +18,11 @@ for name in files:
  (out/lookup[name]).write_bytes(data)
 html=(root/'index.html').read_text()
 for a,b in lookup.items():html=html.replace(a,b)
-(out/'index.html').write_text(html)
+# Bind the release to the final HTML (including asset URLs) and updater code.
+updater = (root / 'scripts/release-check.js').read_text()
+html = html.replace('</head>', f'<script>\n{updater}</script></head>', 1)
+release = hashlib.sha256(html.encode()).hexdigest()[:24]
+(out / 'index.html').write_text(html.replace('__BUILD_RELEASE__', release, 1))
+(out / 'release.txt').write_text(release + '\n')
 (out/'.nojekyll').touch()
 print('Production bytes:',sum(p.stat().st_size for p in out.rglob('*') if p.is_file()))
